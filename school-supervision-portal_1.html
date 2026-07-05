@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบนิเทศสถานศึกษา — สำหรับโรงเรียน</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blue: #1a56db;
+    --blue-light: #ebf0ff;
+    --blue-mid: #6b8fd4;
+    --green: #057a55;
+    --green-light: #e3f5ed;
+    --amber: #b45309;
+    --amber-light: #fef3c7;
+    --red: #b91c1c;
+    --red-light: #fee2e2;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-400: #9ca3af;
+    --gray-600: #4b5563;
+    --gray-800: #1f2937;
+    --gray-900: #111827;
+    --white: #ffffff;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  }
+
+  body {
+    font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--gray-50);
+    color: var(--gray-800);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ─── TOP BAR ─── */
+  .topbar {
+    background: var(--white);
+    border-bottom: 1px solid var(--gray-200);
+    padding: 0 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topbar-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--blue);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-icon svg { width: 18px; height: 18px; fill: white; }
+  .logo-text { font-size: 14px; font-weight: 600; color: var(--gray-900); }
+  .logo-sub { font-size: 11px; color: var(--gray-400); }
+  .user-pill {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--gray-100);
+    border-radius: 999px;
+    padding: 5px 12px 5px 5px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .user-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--blue);
+    color: white;
+    font-size: 12px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .user-name { color: var(--gray-700); font-weight: 500; }
+
+  /* ─── LOGIN SCREEN ─── */
+  #login-screen {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #ebf0ff 0%, #f0fdf4 100%);
+    padding: 2rem;
+  }
+  .login-card {
+    background: var(--white);
+    border-radius: 16px;
+    padding: 2.5rem;
+    max-width: 400px;
+    width: 100%;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+    text-align: center;
+  }
+  .login-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--blue-light);
+    color: var(--blue);
+    font-size: 12px; font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 1.5rem;
+  }
+  .login-title { font-size: 22px; font-weight: 700; color: var(--gray-900); margin-bottom: 0.5rem; }
+  .login-sub { font-size: 14px; color: var(--gray-600); margin-bottom: 2rem; line-height: 1.6; }
+  .google-btn {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%;
+    padding: 12px 20px;
+    border: 1.5px solid var(--gray-200);
+    border-radius: var(--radius);
+    background: var(--white);
+    font-size: 14px; font-weight: 500;
+    color: var(--gray-800);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .google-btn:hover { background: var(--gray-50); border-color: var(--gray-400); }
+  .google-btn svg { width: 20px; height: 20px; }
+  .login-note { font-size: 12px; color: var(--gray-400); margin-top: 1.2rem; }
+
+  /* ─── DEMO LOGIN (for dev) ─── */
+  .demo-input-group {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--gray-200);
+    text-align: left;
+  }
+  .demo-label { font-size: 12px; color: var(--gray-600); margin-bottom: 6px; font-weight: 500; }
+  .demo-input {
+    width: 100%; padding: 9px 12px;
+    border: 1px solid var(--gray-200); border-radius: var(--radius);
+    font-size: 14px; color: var(--gray-800);
+    margin-bottom: 8px;
+  }
+  .demo-btn {
+    width: 100%; padding: 10px;
+    background: var(--blue); color: white;
+    border: none; border-radius: var(--radius);
+    font-size: 14px; font-weight: 500;
+    cursor: pointer;
+  }
+  .demo-btn:hover { background: #1648c7; }
+
+  /* ─── MAIN LAYOUT ─── */
+  #app { display: none; }
+  .page-header {
+    background: var(--white);
+    border-bottom: 1px solid var(--gray-200);
+    padding: 1.25rem 1.5rem;
+  }
+  .school-title { font-size: 18px; font-weight: 700; color: var(--gray-900); }
+  .school-meta { font-size: 13px; color: var(--gray-400); margin-top: 2px; }
+
+  .main-container { max-width: 960px; margin: 0 auto; padding: 1.5rem; }
+
+  /* ─── TABS ─── */
+  .tabs {
+    display: flex; gap: 4px;
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 4px;
+    box-shadow: var(--shadow);
+    margin-bottom: 1.5rem;
+    overflow-x: auto;
+  }
+  .tab-btn {
+    padding: 8px 16px;
+    border-radius: 7px;
+    border: none; background: none;
+    font-size: 14px; font-weight: 500;
+    color: var(--gray-600);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.12s;
+  }
+  .tab-btn.active { background: var(--blue); color: white; }
+  .tab-btn:hover:not(.active) { background: var(--gray-100); }
+
+  /* ─── CARDS ─── */
+  .card {
+    background: var(--white);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 1rem;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--gray-100);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;
+  }
+  .card-body { padding: 1.25rem; }
+  .card-title { font-size: 15px; font-weight: 600; color: var(--gray-900); }
+  .card-sub { font-size: 12px; color: var(--gray-400); margin-top: 3px; }
+
+  /* ─── STAT GRID ─── */
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .stat-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 1rem;
+    box-shadow: var(--shadow);
+  }
+  .stat-label { font-size: 11px; color: var(--gray-400); font-weight: 500; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px; }
+  .stat-value { font-size: 24px; font-weight: 700; color: var(--gray-900); }
+  .stat-hint { font-size: 12px; color: var(--gray-400); margin-top: 3px; }
+
+  /* ─── BADGES ─── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 600;
+    padding: 3px 9px; border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge-blue { background: var(--blue-light); color: var(--blue); }
+  .badge-green { background: var(--green-light); color: var(--green); }
+  .badge-amber { background: var(--amber-light); color: var(--amber); }
+  .badge-red { background: var(--red-light); color: var(--red); }
+  .badge-gray { background: var(--gray-100); color: var(--gray-600); }
+
+  /* ─── SUPERVISION ITEM ─── */
+  .supervision-item {
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .supervision-header {
+    padding: 0.9rem 1.1rem;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    cursor: pointer;
+    background: var(--gray-50);
+    transition: background 0.1s;
+  }
+  .supervision-header:hover { background: var(--gray-100); }
+  .supervision-header-left { display: flex; align-items: center; gap: 10px; }
+  .domain-num {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: var(--blue-light); color: var(--blue);
+    font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .domain-name { font-size: 14px; font-weight: 600; color: var(--gray-900); }
+  .supervision-body { padding: 1rem 1.1rem; border-top: 1px solid var(--gray-200); display: none; }
+  .supervision-body.open { display: block; }
+  .info-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .info-label { font-size: 12px; color: var(--gray-400); font-weight: 500; min-width: 80px; }
+  .info-val { font-size: 13px; color: var(--gray-800); }
+  .suggest-box {
+    background: var(--amber-light);
+    border-left: 3px solid var(--amber);
+    border-radius: 0 6px 6px 0;
+    padding: 10px 12px;
+    margin-top: 10px;
+  }
+  .suggest-label { font-size: 11px; font-weight: 600; color: var(--amber); margin-bottom: 4px; }
+  .suggest-text { font-size: 13px; color: var(--gray-800); line-height: 1.6; }
+
+  /* ─── LEVEL BAR ─── */
+  .level-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .level-dots { display: flex; gap: 4px; }
+  .level-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--gray-200);
+  }
+  .level-dot.filled { background: var(--blue); }
+  .level-dot.filled.green { background: var(--green); }
+  .level-dot.filled.amber { background: #f59e0b; }
+  .level-dot.filled.red { background: var(--red); }
+  .level-text { font-size: 13px; color: var(--gray-600); }
+
+  /* ─── REPORT FORM ─── */
+  .report-section { margin-bottom: 1.5rem; }
+  .report-domain-card {
+    border: 1.5px solid var(--gray-200);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .report-domain-header {
+    padding: 0.9rem 1.1rem;
+    background: var(--gray-50);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .report-domain-body { padding: 1.1rem; }
+  .form-group { margin-bottom: 14px; }
+  .form-label {
+    display: block;
+    font-size: 12px; font-weight: 600;
+    color: var(--gray-600);
+    margin-bottom: 5px;
+    text-transform: uppercase; letter-spacing: 0.03em;
+  }
+  .form-select, .form-textarea {
+    width: 100%;
+    border: 1.5px solid var(--gray-200);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 14px; color: var(--gray-800);
+    font-family: inherit;
+    background: var(--white);
+    transition: border-color 0.15s;
+  }
+  .form-select:focus, .form-textarea:focus {
+    outline: none;
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(26,86,219,0.1);
+  }
+  .form-textarea { min-height: 90px; resize: vertical; line-height: 1.6; }
+  .submit-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--gray-200); }
+  .btn {
+    padding: 9px 18px; border-radius: 8px;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer; border: none;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--blue); color: white; }
+  .btn-primary:hover { background: #1648c7; }
+  .btn-ghost { background: var(--white); color: var(--gray-700); border: 1.5px solid var(--gray-200); }
+  .btn-ghost:hover { background: var(--gray-50); }
+  .btn-sm { padding: 6px 12px; font-size: 13px; }
+
+  /* ─── HISTORY ─── */
+  .timeline { position: relative; padding-left: 20px; }
+  .timeline::before {
+    content: '';
+    position: absolute; left: 6px; top: 0; bottom: 0;
+    width: 1.5px; background: var(--gray-200);
+  }
+  .timeline-item { position: relative; padding-bottom: 1.2rem; }
+  .timeline-dot {
+    position: absolute; left: -17px; top: 4px;
+    width: 10px; height: 10px; border-radius: 50%;
+    border: 2px solid var(--white);
+  }
+  .tl-blue { background: var(--blue); }
+  .tl-green { background: var(--green); }
+  .tl-amber { background: #f59e0b; }
+  .tl-gray { background: var(--gray-400); }
+  .tl-title { font-size: 14px; font-weight: 600; color: var(--gray-900); }
+  .tl-meta { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+  .tl-text { font-size: 13px; color: var(--gray-600); margin-top: 5px; line-height: 1.6; }
+
+  /* ─── EMPTY STATE ─── */
+  .empty-state {
+    text-align: center; padding: 3rem 1.5rem;
+    color: var(--gray-400);
+  }
+  .empty-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+  .empty-title { font-size: 15px; font-weight: 600; color: var(--gray-600); margin-bottom: 0.5rem; }
+  .empty-sub { font-size: 13px; }
+
+  /* ─── LOADING ─── */
+  .loading { text-align: center; padding: 3rem; color: var(--gray-400); }
+  .spinner {
+    width: 32px; height: 32px; border: 3px solid var(--gray-200);
+    border-top-color: var(--blue);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin: 0 auto 1rem;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── ALERT ─── */
+  .alert {
+    padding: 12px 16px; border-radius: 8px; font-size: 13px;
+    margin-bottom: 1rem; display: flex; align-items: flex-start; gap: 8px;
+  }
+  .alert-success { background: var(--green-light); color: var(--green); }
+  .alert-error { background: var(--red-light); color: var(--red); }
+  .alert-info { background: var(--blue-light); color: var(--blue); }
+
+  /* ─── CONFIG PANEL ─── */
+  .config-panel {
+    background: var(--amber-light);
+    border: 1.5px solid #fbbf24;
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .config-title { font-size: 13px; font-weight: 600; color: var(--amber); margin-bottom: 0.5rem; }
+  .config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .config-input {
+    width: 100%; padding: 8px 10px;
+    border: 1px solid #fbbf24; border-radius: 7px;
+    font-size: 13px; background: var(--white);
+    font-family: inherit;
+  }
+  .config-input:focus { outline: none; border-color: var(--amber); }
+
+  @media (max-width: 600px) {
+    .config-grid { grid-template-columns: 1fr; }
+    .main-container { padding: 1rem; }
+    .topbar { padding: 0 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ LOGIN ═══════════════════ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-badge">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+      ระบบนิเทศสถานศึกษา กรุงเทพมหานคร
+    </div>
+    <div class="login-title">พอร์ทัลสำหรับโรงเรียน</div>
+    <div class="login-sub">ดูผลการนิเทศและรายงานการปรับปรุงสถานศึกษาของคุณ<br>ใช้ Gmail ของโรงเรียน (@edu.bangkok.go.th)</div>
+
+    <div id="login-error" style="display:none;background:#fee2e2;color:#b91c1c;border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:1rem;text-align:left"></div>
+
+    <!-- Google One Tap / Sign In button จะ render ที่นี่ -->
+    <div id="g_id_onload"
+      data-client_id="996907458046-nvv30cfppt2bf04t7hvafjli0p589uso.apps.googleusercontent.com"
+      data-callback="handleCredentialResponse"
+      data-auto_prompt="false">
+    </div>
+    <div class="g_id_signin"
+      data-type="standard"
+      data-size="large"
+      data-theme="outline"
+      data-text="signin_with"
+      data-locale="th"
+      data-width="320">
+    </div>
+
+    <div class="login-note" style="margin-top:1rem">เข้าระบบได้เฉพาะ Gmail ที่ลงทะเบียนไว้กับระบบเท่านั้น<br>หากมีปัญหา ติดต่อผู้ดูแลระบบ</div>
+  </div>
+</div>
+
+<!-- ═══════════════════ APP ═══════════════════ -->
+<div id="app">
+  <nav class="topbar">
+    <div class="topbar-logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+      </div>
+      <div>
+        <div class="logo-text">ระบบนิเทศสถานศึกษา</div>
+        <div class="logo-sub">กรุงเทพมหานคร</div>
+      </div>
+    </div>
+    <div class="user-pill" onclick="handleLogout()">
+      <div class="user-avatar" id="user-avatar">ร</div>
+      <span class="user-name" id="user-name-display">โรงเรียน</span>
+      <span style="color:#9ca3af;font-size:11px">ออกจากระบบ</span>
+    </div>
+  </nav>
+
+  <div class="page-header">
+    <div class="school-title" id="school-name-header">โรงเรียน...</div>
+    <div class="school-meta" id="school-meta-header">กำลังโหลดข้อมูล...</div>
+  </div>
+
+  <div class="main-container">
+
+    <!-- Config panel hidden — API key is built in -->
+
+    <!-- Alert area -->
+    <div id="alert-area"></div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('results')">📋 ผลการนิเทศ</button>
+      <button class="tab-btn" onclick="switchTab('report')">✏️ รายงานการปรับปรุง</button>
+      <button class="tab-btn" onclick="switchTab('history')">📅 ประวัติ</button>
+    </div>
+
+    <!-- ─── TAB: ผลการนิเทศ ─── -->
+    <div id="tab-results">
+      <div id="results-loading" class="loading">
+        <div class="spinner"></div>
+        กำลังโหลดผลการนิเทศ...
+      </div>
+      <div id="results-content" style="display:none"></div>
+    </div>
+
+    <!-- ─── TAB: รายงานการปรับปรุง ─── -->
+    <div id="tab-report" style="display:none">
+      <div id="report-loading" class="loading">
+        <div class="spinner"></div>
+        กำลังโหลดข้อมูล...
+      </div>
+      <div id="report-content" style="display:none"></div>
+    </div>
+
+    <!-- ─── TAB: ประวัติ ─── -->
+    <div id="tab-history" style="display:none">
+      <div id="history-loading" class="loading">
+        <div class="spinner"></div>
+        กำลังโหลดข้อมูล...
+      </div>
+      <div id="history-content" style="display:none"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════
+const SHEET_ID = '1wDyPwM-t4YAdnJ1q038fMl5fkJT2oH9QBjGCgKc3Vb8';
+const SHEET_NAME = 'เอกสาร'; // ชื่อ Sheet ที่ AppSheet สร้าง
+const DOMAINS = [
+  { key: '1', name: 'สภาพทั่วไป' },
+  { key: '2', name: 'การบริหารด้านโภชนาการ' },
+  { key: '3', name: 'การตรวจเยี่ยมชั้นเรียน' },
+  { key: '4', name: 'ตรวจเยี่ยมงานนโยบาย' },
+  { key: '5', name: 'ตรวจเยี่ยมโครงการ' },
+  { key: '6', name: 'การตรวจเยี่ยมอื่นๆ' },
+  { key: '7', name: 'ขอบคุณสถานศึกษา' },
+];
+
+// Column mapping (0-indexed from A)
+const COL = {
+  date: 0,        // A วันที่
+  title: 1,       // B หัวข้อ
+  detail: 2,      // C รายละเอียด
+  inspector: 3,   // D ชื่อผู้นำเสนอ
+  email: 4,       // E email
+  approver: 5,    // F ผู้อนุมัติ
+  status: 14,     // O สถานะปัจจุบัน
+  school: 15,     // P โรงเรียน
+  district: 16,   // Q สำนักงานเขต
+  // domains start at S (index 18), each domain = col, col+1(level), col+2(suggest)
+  d1: 18, d2: 21, d3: 24, d4: 27, d5: 30, d6: 33, d7: 36,
+};
+
+let currentSchool = '';
+let currentUser = '';
+let currentUserEmail = '';
+let currentUserPicture = '';
+let apiKey = 'AIzaSyDCW_Rxn_iPZt5gM-qSbRZBMO9JR1Kti78'; // Google Sheets API Key
+let allRecords = [];
+let schoolRecords = [];
+let reportData = {}; // stored improvement reports
+
+// ═══════════════════════════════════════════════
+// AUTH — Google OAuth
+// ═══════════════════════════════════════════════
+const GOOGLE_CLIENT_ID = '996907458046-nvv30cfppt2bf04t7hvafjli0p589uso.apps.googleusercontent.com';
+const ALLOWED_DOMAIN = 'edu.bangkok.go.th';
+
+// callback จาก Google Sign-In
+function handleCredentialResponse(response) {
+  try {
+    // Decode JWT payload (ไม่ต้อง verify ฝั่ง client เพราะแค่ดึง email)
+    const payload = JSON.parse(atob(response.credential.split('.')[1]));
+    const email = (payload.email || '').toLowerCase();
+    const name = payload.name || email;
+    const picture = payload.picture || '';
+
+    // ตรวจสอบ domain
+    if (!email.endsWith('@' + ALLOWED_DOMAIN)) {
+      showLoginError('อีเมลนี้ไม่ได้รับอนุญาต กรุณาใช้ Gmail ของโรงเรียน (@' + ALLOWED_DOMAIN + ')');
+      return;
+    }
+
+    // ค้นหาโรงเรียนจาก Sheet "โรงเรียน" ตาม email
+    lookupSchoolByEmail(email, name, picture);
+  } catch(e) {
+    showLoginError('เกิดข้อผิดพลาด: ' + e.message);
+  }
+}
+
+async function lookupSchoolByEmail(email, name, picture) {
+  showLoginError(''); // ล้าง error
+  const loadingEl = document.querySelector('.login-sub');
+  const origText = loadingEl.innerHTML;
+  loadingEl.innerHTML = '⏳ กำลังตรวจสอบสิทธิ์...';
+
+  try {
+    // ดึง Sheet "โรงเรียน" — คอลัมน์ A=gmail, B=ชื่อโรงเรียน
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/%E0%B9%82%E0%B8%A3%E0%B8%87%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99?key=${apiKey}`;
+    const resp = await fetch(url);
+
+    if (resp.ok) {
+      const data = await resp.json();
+      const rows = (data.values || []).slice(1); // ข้าม header
+      const match = rows.find(r => (r[0] || '').toLowerCase().trim() === email.trim());
+
+      if (match) {
+        currentSchool = match[1] || '';
+        currentUser = name;
+        currentUserEmail = email;
+        currentUserPicture = picture;
+        loadingEl.innerHTML = origText;
+        enterApp();
+        return;
+      }
+    }
+
+    // ถ้าไม่มี Sheet "โรงเรียน" หรือหา email ไม่เจอ
+    // ให้ fallback ดึงชื่อโรงเรียนจากคอลัมน์ email ผู้นำเสนอใน Sheet หลัก
+    await lookupSchoolFromMainSheet(email, name, picture);
+    loadingEl.innerHTML = origText;
+
+  } catch(e) {
+    loadingEl.innerHTML = origText;
+    showLoginError('โหลดข้อมูลไม่สำเร็จ: ' + e.message);
+  }
+}
+
+async function lookupSchoolFromMainSheet(email, name, picture) {
+  // fallback: หา email ใน Sheet หลัก คอลัมน์ E (email ผู้นำเสนอ)
+  // สำหรับกรณียังไม่มี Sheet โรงเรียน
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${encodeURIComponent(SHEET_NAME)}?key=${apiKey}`;
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error('HTTP ' + resp.status);
+  const data = await resp.json();
+  const rows = (data.values || []).slice(1).map(r => padRow(r));
+  const match = rows.find(r => (r[COL.email] || '').toLowerCase().trim() === email.trim());
+
+  if (match && match[COL.school]) {
+    currentSchool = match[COL.school];
+    currentUser = name;
+    currentUserEmail = email;
+    currentUserPicture = picture;
+    enterApp();
+  } else {
+    showLoginError('ไม่พบโรงเรียนที่ผูกกับ ' + email + '<br>กรุณาติดต่อผู้ดูแลระบบเพื่อลงทะเบียน');
+  }
+}
+
+function showLoginError(msg) {
+  const el = document.getElementById('login-error');
+  if (!el) return;
+  if (msg) { el.innerHTML = msg; el.style.display = 'block'; }
+  else { el.innerHTML = ''; el.style.display = 'none'; }
+}
+
+function handleLogout() {
+  if (!confirm('ออกจากระบบ?')) return;
+  // Sign out จาก Google
+  if (window.google && google.accounts && google.accounts.id) {
+    google.accounts.id.disableAutoSelect();
+  }
+  currentSchool = '';
+  currentUser = '';
+  currentUserEmail = '';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+function enterApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+
+  // แสดงรูปโปรไฟล์ Google หรือ initials
+  const avatarEl = document.getElementById('user-avatar');
+  if (currentUserPicture) {
+    avatarEl.innerHTML = `<img src="${currentUserPicture}" style="width:28px;height:28px;border-radius:50%;object-fit:cover" referrerpolicy="no-referrer">`;
+    avatarEl.style.background = 'none';
+    avatarEl.style.padding = '0';
+  } else {
+    avatarEl.textContent = currentUser.substring(0, 1);
+  }
+
+  document.getElementById('user-name-display').textContent = currentUser.length > 14 ? currentUser.substring(0, 14) + '...' : currentUser;
+  document.getElementById('school-name-header').textContent = 'โรงเรียน' + currentSchool;
+  document.getElementById('school-meta-header').textContent = currentUserEmail;
+
+  // Load stored reports
+  try {
+    const saved = localStorage.getItem('reports_' + currentSchool);
+    if (saved) reportData = JSON.parse(saved);
+  } catch(e) {}
+
+  // โหลดข้อมูลจริงจาก Google Sheets ทันที
+  loadFromSheets();
+}
+
+// ═══════════════════════════════════════════════
+// DATA LOADING
+// ═══════════════════════════════════════════════
+async function loadFromSheets() {
+  showLoading(true);
+  try {
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${encodeURIComponent(SHEET_NAME)}?key=${apiKey}`;
+    const resp = await fetch(url);
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err?.error?.message || 'HTTP ' + resp.status);
+    }
+    const data = await resp.json();
+    const rows = data.values || [];
+    allRecords = rows.slice(1).map(r => padRow(r));
+    processData();
+  } catch(e) {
+    showAlert('error', '⚠️ โหลดข้อมูลไม่สำเร็จ: ' + e.message + '<br>กรุณาตรวจสอบว่า Google Sheet ตั้งค่าเป็น "Anyone with the link" แล้ว');
+    loadMockData();
+  }
+}
+
+function padRow(r) {
+  while (r.length < 60) r.push('');
+  return r;
+}
+
+function processData() {
+  schoolRecords = allRecords.filter(r => (r[COL.school] || '').trim() === currentSchool.trim());
+  schoolRecords.sort((a, b) => new Date(b[COL.date]) - new Date(a[COL.date]));
+  const district = schoolRecords.length > 0 ? schoolRecords[0][COL.district] || '' : '';
+  const meta = [
+    schoolRecords.length > 0 ? `พบ ${schoolRecords.length} รายการนิเทศ` : 'ยังไม่มีข้อมูลการนิเทศ',
+    district ? `สำนักงานเขต${district}` : '',
+    currentUserEmail ? `· ${currentUserEmail}` : '',
+  ].filter(Boolean).join(' · ');
+  document.getElementById('school-meta-header').textContent = meta;
+  showLoading(false);
+  renderResults();
+  renderReport();
+  renderHistory();
+}
+
+// ─── MOCK DATA for demo ───
+function loadMockData() {
+  allRecords = [
+    padRow(['8/Jul/2025','ทดสอบ','รายละเอียดเพิ่มเติม','พูลพล อนวัชพงศ์พันธ์','poonpon@edu.bangkok.go.th','','','','8/Aug/2025','','','','','','รอการอนุมัติ','วัดปทุมวนาราม ในพระราชูปถัมภ์สมเด็จพระเทพรัตนราชสุดาฯ สยามบรมราชกุมารี','ปทุมวัน','3','เรียบร้อยดี','ระดับ 5','ควรปรับปรุงด้านทัศนียภาพ หน้าเสาธง','อาหารครบถ้วน','ระดับ 4','-','ห้องเรียนเรียบร้อย สอนตามหลักสูตร','ระดับ 4','น่าจะใช้เทคโนโลยีมาประยุกต์ใช้ในห้องเรียนให้มากกว่านี้ ควรให้นักเรียนใช้คอมพิวเตอร์พกพาในห้องเรียนได้','ช่วงนี้ไม่มีงานนโยบายอะไรเป็นพิศษ','ระดับ 3','ไม่มี','ไม่มีโครงการอะไร','ระดับ 2','ไม่มี','-','ระดับ 1','ไม่มี','ขอบคุณที่ให้การต้อนรับอย่างอบอุ่น อำนวยความสะดวกให้ทุกๆเรื่อง']),
+    padRow(['11/Jun/2025','ทดสอบการรายงานการนิเทศสถานศึกษา','ไม่มี1','พูลพล อนวัชพงศ์พันธ์','poonpon@edu.bangkok.go.th','นางสาวยุพดี จรุงกลิ่น','','','27/Aug/2025','','','','','','รอการอนุมัติ','วัดอุดมรังสี','หนองแขม','3','เรียบร้อยดี','ระดับ 5','ไม่มี','อาหารดีครบถ้วนทั้ง 5 หมู่','ระดับ 4','ไม่มี','ห้องเรียนมีแสงสว่างเพียง','ระดับ 4','ให้นำ Google Classroom มาใช้ในการเรียนการสอน','ไม่มี','ระดับ 1','ไม่มี','ไม่มี','ระดับ 1','ไม่มี','ไม่มี','ระดับ 3','ไม่มี','ขอบคุณที่สถานศึกษาให้การต้อนรับอย่างดี']),
+    padRow(['3/Sep/2025','นิเทศติดตามงานวิชาการ','ได้พบผู้สนับสนุนการปลูกส้มบางมด','นางสาวมีนา กริชไกรวรรณ','meena.k@edu.bangkok.go.th','','','','3/Sep/2025','','','','','','รอการอนุมัติ','รางราชพฤกษ์ (นุชมีอุทิศ)','ทุ่งครุ','4','สภาพแวดล้อมสะอาด เรียบร้อย ปลอดภัย','ระดับ 4','ควรจัดทำป้ายชื่อต้นไม้พร้อมข้อมูลวิชาการเพื่อเป็นแหล่งเรียนรู้','เมนูอาหารกลางวัน ก๋วยเตี๋ยวเย็นตาโฟ สลัดผัก','ระดับ 4','ควรมีกิจกรรมกระตุ้นเด็กเลือกกินสลัดผักมากขึ้น','ทุกห้องเรียนมีสมาร์ททีวี สังเกตการสอน','ระดับ 3','ย้ายจอทีวีให้อยู่ในตำแหน่งที่เหมาะสม','','','','','','','1.เอกสารงานวิชาการ 2.แหล่งเรียนรู้เรื่องการปลูกส้ม','ระดับ 3','1.ปรับให้เหมาะสม 2.ร่วมวางแผนกับผู้รู้เรื่องส้ม','ขอขอบคุณที่ให้ความร่วมมือและอำนวยความสะดวก']),
+    padRow(['16/May/2025','นิเทศและตรวจเยี่ยมโรงเรียนเปิดภาคเรียน','เปิดภาคเรียนที่ 1 ปีการศึกษา 2568','นางศุภจิรา นาคโต','','','','','8/Sep/2025','','','','','','รอการอนุมัติ','มัธยมปุรณาวาส','ทวีวัฒนา','1','บริเวณสนาม อาคาร ห้องเรียน สะอาด','','','จัดอาหารมีคุณภาพและปริมาณเหมาะสม','','','จัดบรรยากาศห้องเรียน เอื้อต่อการจัดการเรียนรู้','','นักเรียนแต่ละห้องมีจำนวนมาก ควรแบ่งห้องเรียน','','','','มีโครงการที่เสริมทักษะด้านอาชีพ','','','','','','ขอบคุณคณะผู้บริหารที่พัฒนาคุณภาพการศึกษาได้อย่างมีคุณภาพ']),
+    padRow(['5/Sep/2025','นิเทศการเรียนการสอนระดับชั้นมัธยม','นิเทศการสอนวิชาวิทยาศาสตร์','นางสาวทิพวรรณ อธิกุลสินธ์','tippawan.a@edu.bangkok.go.th','','','','25/Sep/2025','','','','','','รอการอนุมัติ','วัดสังฆราชา','ลาดกระบัง','5','โรงเรียนขนาดกลาง พื้นที่ค่อนข้างกว้าง','ระดับ 1','ควรเร่งดำเนินการปรับพื้นที่สนาม เสาธง ให้พร้อมต่อการใช้งาน','','','','ครูดำเนินการสอนตามชั่วโมงที่รับผิดชอบ','ระดับ 3','จัดขนาดห้องเรียนปฏิบัติการให้เหมาะสมกับนักเรียน','','','','','','','','','','ขอขอบคุณคณะผู้บริหารและครูในการอำนวยความสะดวก']),
+  ];
+  processData();
+}
+
+// ═══════════════════════════════════════════════
+// RENDER: ผลการนิเทศ
+// ═══════════════════════════════════════════════
+function renderResults() {
+  const el = document.getElementById('results-content');
+  if (schoolRecords.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">ยังไม่มีผลการนิเทศ</div><div class="empty-sub">เมื่อผู้นิเทศบันทึกข้อมูลแล้ว จะแสดงที่นี่</div></div>`;
+    el.style.display = 'block';
+    return;
+  }
+
+  // Stats
+  const latest = schoolRecords[0];
+  const totalVisits = schoolRecords.length;
+  const withSuggest = schoolRecords.filter(r => {
+    for (const d of DOMAINS) {
+      const idx = COL['d' + d.key] + 2;
+      if (r[idx] && r[idx].trim() && r[idx].trim() !== '-' && r[idx].trim() !== 'ไม่มี') return true;
+    }
+    return false;
+  }).length;
+
+  let html = `
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-label">จำนวนครั้งที่นิเทศ</div>
+      <div class="stat-value">${totalVisits}</div>
+      <div class="stat-hint">ครั้งทั้งหมด</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">นิเทศล่าสุด</div>
+      <div class="stat-value" style="font-size:16px;margin-top:4px">${formatDate(latest[COL.date])}</div>
+      <div class="stat-hint">${latest[COL.inspector] || '-'}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">ข้อแนะนำที่ได้รับ</div>
+      <div class="stat-value">${withSuggest}</div>
+      <div class="stat-hint">จากการนิเทศทั้งหมด</div>
+    </div>
+  </div>`;
+
+  for (const rec of schoolRecords) {
+    html += renderRecordCard(rec);
+  }
+
+  el.innerHTML = html;
+  el.style.display = 'block';
+
+  // Bind toggles
+  el.querySelectorAll('.supervision-header').forEach(h => {
+    h.addEventListener('click', () => {
+      const body = h.nextElementSibling;
+      body.classList.toggle('open');
+    });
+  });
+}
+
+function renderRecordCard(rec) {
+  const date = formatDate(rec[COL.date]);
+  const title = rec[COL.title] || 'รายการนิเทศ';
+  const inspector = rec[COL.inspector] || '-';
+  const status = rec[COL.status] || '-';
+
+  let domainsHtml = '';
+  for (const d of DOMAINS) {
+    const base = COL['d' + d.key];
+    const content = rec[base] || '';
+    const level = rec[base + 1] || '';
+    const suggest = rec[base + 2] || '';
+    if (!content && !level) continue;
+
+    const lvlNum = parseInt((level.match(/\d+/) || ['0'])[0]);
+    const dotColor = lvlNum >= 4 ? 'green' : lvlNum === 3 ? '' : lvlNum >= 1 ? 'amber' : '';
+
+    domainsHtml += `
+    <div class="supervision-item">
+      <div class="supervision-header">
+        <div class="supervision-header-left">
+          <div class="domain-num">${d.key}</div>
+          <div>
+            <div class="domain-name">${d.name}</div>
+            ${level ? `<div style="font-size:11px;color:#6b7280;margin-top:1px">${level}</div>` : ''}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          ${level ? renderLevelDots(lvlNum, dotColor) : ''}
+          ${suggest && suggest !== '-' && suggest !== 'ไม่มี' ? '<span class="badge badge-amber">มีข้อแนะนำ</span>' : ''}
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+      </div>
+      <div class="supervision-body">
+        <div class="info-row"><span class="info-label">ผลการตรวจ</span><span class="info-val">${content || '-'}</span></div>
+        ${suggest && suggest !== '-' && suggest !== 'ไม่มี' ? `<div class="suggest-box"><div class="suggest-label">💡 ข้อเสนอแนะจากผู้นิเทศ</div><div class="suggest-text">${suggest}</div></div>` : ''}
+      </div>
+    </div>`;
+  }
+
+  return `
+  <div class="card" style="margin-bottom:1.25rem">
+    <div class="card-header">
+      <div>
+        <div class="card-title">${title}</div>
+        <div class="card-sub">วันที่ ${date} · ผู้นิเทศ: ${inspector}</div>
+      </div>
+      <span class="badge badge-gray">${status}</span>
+    </div>
+    <div class="card-body" style="padding:0.75rem 1rem">
+      ${rec[COL.detail] ? `<div class="alert alert-info" style="margin-bottom:10px">📝 ${rec[COL.detail]}</div>` : ''}
+      ${domainsHtml || '<div style="color:#9ca3af;font-size:13px;padding:0.5rem">ยังไม่มีรายละเอียดด้านการนิเทศ</div>'}
+    </div>
+  </div>`;
+}
+
+function renderLevelDots(lvl, cls) {
+  let dots = '';
+  for (let i = 1; i <= 5; i++) {
+    dots += `<div class="level-dot${i <= lvl ? ' filled ' + cls : ''}"></div>`;
+  }
+  return `<div class="level-dots">${dots}</div>`;
+}
+
+// ═══════════════════════════════════════════════
+// RENDER: รายงานการปรับปรุง
+// ═══════════════════════════════════════════════
+function renderReport() {
+  const el = document.getElementById('report-content');
+  if (schoolRecords.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">✏️</div><div class="empty-title">ยังไม่มีข้อมูลการนิเทศ</div><div class="empty-sub">กรุณารอผลการนิเทศก่อน</div></div>`;
+    el.style.display = 'block';
+    return;
+  }
+
+  // Collect all suggestions that need reporting
+  let suggestions = [];
+  for (const rec of schoolRecords) {
+    for (const d of DOMAINS) {
+      const base = COL['d' + d.key];
+      const suggest = rec[base + 2] || '';
+      if (suggest && suggest !== '-' && suggest !== 'ไม่มี' && suggest.trim()) {
+        const key = `${rec[COL.date]}_${d.key}`;
+        suggestions.push({ key, date: rec[COL.date], domainKey: d.key, domainName: d.name, suggest, rec });
+      }
+    }
+  }
+
+  if (suggestions.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-title">ไม่มีข้อเสนอแนะที่ต้องรายงาน</div><div class="empty-sub">ผลการนิเทศทุกด้านผ่านการประเมินแล้ว</div></div>`;
+    el.style.display = 'block';
+    return;
+  }
+
+  let html = `
+  <div class="alert alert-info">
+    📌 โรงเรียนสามารถรายงานการดำเนินการปรับปรุงตามข้อเสนอแนะจากผู้นิเทศได้ที่นี่
+  </div>
+  <div id="report-alert"></div>`;
+
+  for (const s of suggestions) {
+    const saved = reportData[s.key] || {};
+    const statusBadge = saved.status === 'done' ? '<span class="badge badge-green">ดำเนินการแล้ว</span>'
+      : saved.status === 'inprogress' ? '<span class="badge badge-amber">กำลังดำเนินการ</span>'
+      : '<span class="badge badge-gray">ยังไม่ดำเนินการ</span>';
+
+    html += `
+    <div class="report-domain-card" id="card-${s.key}">
+      <div class="report-domain-header">
+        <div>
+          <div style="font-size:14px;font-weight:600;color:#111827">ด้านที่ ${s.domainKey}: ${s.domainName}</div>
+          <div style="font-size:12px;color:#9ca3af;margin-top:2px">จากการนิเทศ ${formatDate(s.date)}</div>
+        </div>
+        ${statusBadge}
+      </div>
+      <div class="report-domain-body">
+        <div class="suggest-box" style="margin-bottom:14px">
+          <div class="suggest-label">💡 ข้อเสนอแนะจากผู้นิเทศ</div>
+          <div class="suggest-text">${s.suggest}</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">สถานะการดำเนินการ</label>
+          <select class="form-select" id="status-${s.key}">
+            <option value="" ${!saved.status ? 'selected' : ''}>— เลือกสถานะ —</option>
+            <option value="inprogress" ${saved.status === 'inprogress' ? 'selected' : ''}>กำลังดำเนินการ</option>
+            <option value="done" ${saved.status === 'done' ? 'selected' : ''}>ดำเนินการเสร็จสิ้นแล้ว</option>
+            <option value="notyet" ${saved.status === 'notyet' ? 'selected' : ''}>ยังไม่ได้ดำเนินการ</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">การดำเนินงานที่ได้ทำ</label>
+          <textarea class="form-textarea" id="action-${s.key}" placeholder="อธิบายสิ่งที่โรงเรียนได้ดำเนินการปรับปรุงแล้ว...">${saved.action || ''}</textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">แผนการดำเนินการต่อ (ถ้ามี)</label>
+          <textarea class="form-textarea" id="plan-${s.key}" placeholder="วางแผนจะดำเนินการอะไรเพิ่มเติม..." style="min-height:70px">${saved.plan || ''}</textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">หลักฐานหรือเอกสารอ้างอิง</label>
+          <textarea class="form-textarea" id="evidence-${s.key}" placeholder="ลิงก์รูปภาพ, ไฟล์ หรือคำอธิบายหลักฐาน..." style="min-height:60px">${saved.evidence || ''}</textarea>
+        </div>
+        <div class="submit-row">
+          <button class="btn btn-ghost btn-sm" onclick="saveDraft('${s.key}')">บันทึกร่าง</button>
+          <button class="btn btn-primary btn-sm" onclick="submitReport('${s.key}')">ส่งรายงาน →</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  el.innerHTML = html;
+  el.style.display = 'block';
+}
+
+function saveDraft(key) {
+  const d = collectForm(key);
+  reportData[key] = { ...d, savedAt: new Date().toISOString(), submitted: false };
+  saveReports();
+  showAlert('success', 'บันทึกร่างแล้ว');
+  renderReport();
+  document.getElementById('tab-report').style.display = 'block';
+}
+
+function submitReport(key) {
+  const d = collectForm(key);
+  if (!d.status) { alert('กรุณาเลือกสถานะการดำเนินการก่อน'); return; }
+  if (!d.action.trim()) { alert('กรุณากรอกการดำเนินงานที่ได้ทำก่อน'); return; }
+  reportData[key] = { ...d, savedAt: new Date().toISOString(), submittedAt: new Date().toISOString(), submitted: true };
+  saveReports();
+  showAlert('success', '✅ ส่งรายงานเรียบร้อยแล้ว ผู้นิเทศจะตรวจสอบและยืนยันต่อไป');
+  renderReport();
+  renderHistory();
+  document.getElementById('tab-report').style.display = 'block';
+}
+
+function collectForm(key) {
+  return {
+    status: document.getElementById('status-' + key)?.value || '',
+    action: document.getElementById('action-' + key)?.value || '',
+    plan: document.getElementById('plan-' + key)?.value || '',
+    evidence: document.getElementById('evidence-' + key)?.value || '',
+  };
+}
+
+function saveReports() {
+  try { localStorage.setItem('reports_' + currentSchool, JSON.stringify(reportData)); } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════
+// RENDER: ประวัติ
+// ═══════════════════════════════════════════════
+function renderHistory() {
+  const el = document.getElementById('history-content');
+  if (schoolRecords.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📅</div><div class="empty-title">ยังไม่มีประวัติ</div></div>`;
+    el.style.display = 'block';
+    return;
+  }
+
+  // Build timeline
+  let events = [];
+
+  for (const rec of schoolRecords) {
+    events.push({ date: new Date(rec[COL.date]), label: `รับผลการนิเทศ: "${rec[COL.title] || 'นิเทศสถานศึกษา'}"`, sub: `ผู้นิเทศ: ${rec[COL.inspector] || '-'}`, color: 'tl-blue' });
+  }
+
+  for (const [key, val] of Object.entries(reportData)) {
+    if (val.submittedAt) {
+      events.push({ date: new Date(val.submittedAt), label: 'ส่งรายงานการปรับปรุง', sub: `สถานะ: ${val.status === 'done' ? 'ดำเนินการเสร็จแล้ว' : 'กำลังดำเนินการ'}`, color: 'tl-green' });
+    }
+    if (val.savedAt && !val.submittedAt) {
+      events.push({ date: new Date(val.savedAt), label: 'บันทึกร่างรายงาน', sub: '', color: 'tl-amber' });
+    }
+  }
+
+  events.sort((a, b) => b.date - a.date);
+
+  // Domain progress
+  let domainProgress = '';
+  for (const d of DOMAINS) {
+    // count how many have suggestions
+    let withSuggest = 0, withReport = 0;
+    for (const rec of schoolRecords) {
+      const base = COL['d' + d.key];
+      const suggest = rec[base + 2] || '';
+      if (suggest && suggest !== '-' && suggest !== 'ไม่มี') {
+        withSuggest++;
+        const key = `${rec[COL.date]}_${d.key}`;
+        if (reportData[key]?.submitted) withReport++;
+      }
+    }
+    if (withSuggest === 0) continue;
+    const pct = Math.round((withReport / withSuggest) * 100);
+    const color = pct >= 100 ? '#057a55' : pct >= 50 ? '#1a56db' : '#b45309';
+    domainProgress += `
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:13px;color:#374151">ด้าน ${d.key}: ${d.name}</span>
+        <span style="font-size:12px;font-weight:600;color:${color}">${pct}%</span>
+      </div>
+      <div style="background:#e5e7eb;border-radius:999px;height:6px;overflow:hidden">
+        <div style="background:${color};height:100%;width:${pct}%;border-radius:999px;transition:width 0.5s"></div>
+      </div>
+    </div>`;
+  }
+
+  let timelineHtml = '';
+  for (const e of events) {
+    timelineHtml += `
+    <div class="timeline-item">
+      <div class="timeline-dot ${e.color}"></div>
+      <div class="tl-title">${e.label}</div>
+      ${e.sub ? `<div class="tl-meta">${e.sub}</div>` : ''}
+      <div class="tl-text" style="color:#9ca3af;font-size:11px">${e.date.toLocaleDateString('th-TH', {year:'numeric',month:'long',day:'numeric'})}</div>
+    </div>`;
+  }
+
+  let html = `
+  <div class="card" style="margin-bottom:1rem">
+    <div class="card-header"><div class="card-title">ความคืบหน้าการปรับปรุงตามข้อเสนอแนะ</div></div>
+    <div class="card-body">
+      ${domainProgress || '<div style="color:#9ca3af;font-size:13px">ยังไม่มีข้อเสนอแนะที่ต้องติดตาม</div>'}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">ประวัติกิจกรรม</div></div>
+    <div class="card-body">
+      <div class="timeline">${timelineHtml || '<div style="color:#9ca3af;font-size:13px">ยังไม่มีกิจกรรม</div>'}</div>
+    </div>
+  </div>`;
+
+  el.innerHTML = html;
+  el.style.display = 'block';
+}
+
+// ═══════════════════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════════════════
+function switchTab(tab) {
+  ['results', 'report', 'history'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === tab ? 'block' : 'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+function showLoading(show) {
+  ['results', 'report', 'history'].forEach(t => {
+    document.getElementById(t + '-loading').style.display = show ? 'block' : 'none';
+    document.getElementById(t + '-content').style.display = show ? 'none' : 'block';
+  });
+}
+
+function showAlert(type, msg) {
+  const areas = document.querySelectorAll('#alert-area, #report-alert');
+  areas.forEach(el => {
+    if (!el) return;
+    el.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+    setTimeout(() => { el.innerHTML = ''; }, 5000);
+  });
+}
+
+function formatDate(str) {
+  if (!str) return '-';
+  try {
+    const d = new Date(str);
+    if (isNaN(d)) return str;
+    return d.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
+  } catch(e) { return str; }
+}
+</script>
+</body>
+</html>
